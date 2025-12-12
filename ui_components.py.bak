@@ -1,0 +1,1341 @@
+"""
+UI Components Module
+Provides reusable UI components and styling for the application.
+
+Features:
+- Custom styled containers
+- Progress indicators
+- Data visualization components
+- Interactive widgets
+- Theme management
+"""
+
+import streamlit as st
+from typing import Optional, List, Dict, Any
+from datetime import datetime, datetime as dt
+from streamlit.runtime.uploaded_file_manager import UploadedFile
+from typing import Union, Tuple, Callable
+import base64
+import io
+from pathlib import Path
+
+# ========== Theme & Styling ==========
+class UITheme:
+    """Application theme configuration."""
+    
+    # Modern ChatGPT-like Color Palette
+    PRIMARY = "#10a37f"  # ChatGPT green
+    PRIMARY_DARK = "#0d8a6d"  # Darker green
+    SECONDARY = "#6e6e80"  # Secondary text
+    ACCENT = "#10a37f"  # Matching primary
+    ACCENT_LIGHT = "#d1f7e8"  # Light green
+    SUCCESS = "#10a37f"  # Green
+    WARNING = "#f4b400"  # Yellow
+    ERROR = "#f44336"    # Red
+    INFO = "#3b82f6"     # Blue
+    LIGHT_BG = "#ffffff"  # White background
+    DARK_BG = "#343541"  # Dark mode background
+    CARD_BG = "#ffffff"  # White cards
+    BORDER_COLOR = "#e5e5e5"  # Light gray border
+    
+    # Chat specific colors
+    USER_MSG_BG = "#f7f7f8"  # Light gray for user messages
+    ASSISTANT_MSG_BG = "#ffffff"  # White for assistant messages
+    CHAT_BG = "#ffffff"  # Main chat background
+    SIDEBAR_BG = "#f7f7f8"  # Light gray sidebar
+    TEXT_PRIMARY = "#343541"  # Dark gray text
+    TEXT_SECONDARY = "#6e6e80"  # Lighter gray text
+    INPUT_BG = "#ffffff"  # Input background
+    
+    # Fonts
+    TITLE_SIZE = 32
+    SUBTITLE_SIZE = 24
+    SECTION_SIZE = 20
+    
+    @staticmethod
+    def apply_global_styles():
+        """Apply global CSS styling to the app."""
+        st.markdown("""
+        <style>
+        /* Import Google Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink {
+            50% { border-color: transparent }
+        }
+        
+        /* Main Container */
+        .main {
+            padding: 0;
+            background: #ffffff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            max-width: 100%;
+            margin: 0;
+            overflow-y: auto;
+        }
+        
+        /* Chat Layout */
+        .chat-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        /* Sidebar */
+        [data-testid="stSidebar"] {
+            background-color: #f7f7f8;
+            border-right: 1px solid #e5e5e5;
+            padding: 1rem 0;
+            min-width: 260px;
+            max-width: 300px;
+        }
+        
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto;
+        }
+        
+        /* Messages Container */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 1.5rem;
+            background-color: #ffffff;
+            scroll-behavior: smooth;
+            max-height: calc(100vh - 200px);
+        }
+        
+        /* Message Bubbles */
+        .message {
+            padding: 1.5rem 1rem;
+            margin: 0;
+            border-bottom: 1px solid #e5e5e5;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .user-message {
+            background-color: #f7f7f8;
+        }
+        
+        .assistant-message {
+            background-color: #ffffff;
+        }
+        
+        .message-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            line-height: 1.6;
+            color: #343541;
+        }
+        
+        .message-role {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #10a37f;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        /* Input Area */
+        .input-area {
+            padding: 1.5rem;
+            background: #ffffff;
+            border-top: 1px solid #e5e5e5;
+        }
+        
+        .input-container {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            padding: 1rem;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            color: #6e6e80;
+            font-size: 0.9rem;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #6e6e80;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        /* Sidebar - Glassmorphism */
+        [data-testid="stSidebar"] {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 2px solid rgba(14, 165, 233, 0.2);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
+            color: #334155;
+        }
+        
+        /* Tabs - Ultra Modern Design */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 12px;
+            background-color: transparent;
+            padding: 8px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+        }
+        
+        .stTabs [data-baseweb="tab-list"] button {
+            font-size: 15px;
+            font-weight: 700;
+            padding: 14px 28px;
+            border-radius: 14px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            color: #64748b;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stTabs [data-baseweb="tab-list"] button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .stTabs [data-baseweb="tab-list"] button:hover::before {
+            left: 100%;
+        }
+        
+        .stTabs [data-baseweb="tab-list"] button:hover {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%);
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.3);
+        }
+        
+        .stTabs [data-baseweb="tab-list"] button[aria-selected="true"] {
+            background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+            color: white;
+            border-color: #0ea5e9;
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        /* Buttons - Premium Design */
+        .stButton > button {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 14px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #10b981 100%);
+            background-size: 200% 200%;
+            color: white;
+            border: none;
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stButton > button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .stButton > button:hover::before {
+            left: 100%;
+        }
+        
+        .stButton > button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 32px rgba(14, 165, 233, 0.5);
+            background-position: right center;
+            animation: shimmer 2s infinite;
+        }
+        
+        .stButton > button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+        
+        /* Metric Cards - Premium Glassmorphism */
+        .metric-card {
+            padding: 28px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(14, 165, 233, 0.2);
+            color: #0f172a;
+            margin: 12px 0;
+            box-shadow: 0 12px 40px rgba(14, 165, 233, 0.15);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #0ea5e9 0%, #0284c7 50%, #10b981 100%);
+            transform: scaleX(0);
+            transition: transform 0.4s;
+        }
+        
+        .metric-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(14, 165, 233, 0.25);
+            border-color: rgba(14, 165, 233, 0.4);
+        }
+        
+        .metric-value {
+            font-size: 36px;
+            font-weight: 900;
+            margin-top: 12px;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .metric-label {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Info Boxes - Enhanced */
+        .info-box, .success-box, .error-box, .warning-box {
+            padding: 24px;
+            border-left: 5px solid;
+            border-radius: 16px;
+            margin: 18px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .info-box {
+            border-left-color: #0ea5e9;
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.15) 0%, rgba(14, 165, 233, 0.05) 100%);
+        }
+        
+        .success-box {
+            border-left-color: #10b981;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(16, 185, 129, 0.05) 100%);
+        }
+        
+        .error-box {
+            border-left-color: #ef4444;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(239, 68, 68, 0.05) 100%);
+        }
+        
+        .warning-box {
+            border-left-color: #f59e0b;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0.05) 100%);
+        }
+        
+        .info-box:hover, .success-box:hover, .error-box:hover, .warning-box:hover {
+            transform: translateX(5px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Statistics Cards - Premium */
+        .stat-item {
+            padding: 32px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(14, 165, 233, 0.2);
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 32px rgba(14, 165, 233, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-item::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(14, 165, 233, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .stat-item:hover::after {
+            opacity: 1;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 16px 48px rgba(14, 165, 233, 0.25);
+            border-color: rgba(14, 165, 233, 0.4);
+        }
+        
+        .stat-value {
+            font-size: 40px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-top: 16px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        
+        /* Text Content - Enhanced */
+        .text-content {
+            padding: 32px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            line-height: 1.9;
+            font-size: 16px;
+            color: #334155;
+            border: 2px solid rgba(14, 165, 233, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .text-content:hover {
+            box-shadow: 0 12px 40px rgba(14, 165, 233, 0.15);
+            border-color: rgba(14, 165, 233, 0.2);
+        }
+        
+        /* File Upload Area - Premium */
+        .uploadedFile {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #10b981 100%);
+            background-size: 200% 200%;
+            animation: gradient 8s ease infinite;
+            color: white;
+            padding: 32px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(14, 165, 233, 0.4);
+            transition: all 0.4s ease;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .uploadedFile:hover {
+            transform: scale(1.02);
+            box-shadow: 0 16px 50px rgba(14, 165, 233, 0.5);
+        }
+        
+        /* Badges - Enhanced */
+        .badge {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 12px;
+            font-weight: 700;
+            margin: 4px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        .badge-primary {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            color: white;
+        }
+        
+        .badge-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        
+        .badge-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+        
+        .badge-error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+        
+        /* Input Fields - Premium */
+        .stTextInput > div > div > input {
+            border-radius: 14px;
+            border: 2px solid rgba(14, 165, 233, 0.2);
+            padding: 14px 18px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        
+        .stTextInput > div > div > input:focus {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+            background: white;
+        }
+        
+        /* Selectbox - Enhanced */
+        .stSelectbox > div > div {
+            border-radius: 14px;
+            border: 2px solid rgba(14, 165, 233, 0.2);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .stSelectbox > div > div:hover {
+            border-color: #0ea5e9;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+        }
+        
+        /* Scrollbar - Premium */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(241, 245, 249, 0.5);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #0284c7 0%, #059669 100%);
+        }
+        
+        /* Loading Animation */
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        /* Divider - Enhanced */
+        .divider {
+            margin: 40px 0;
+            border-top: 3px solid;
+            border-image: linear-gradient(90deg, transparent, #0ea5e9, #10b981, transparent) 1;
+            border-radius: 2px;
+        }
+        
+        /* Code Block */
+        .code-block {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 16px;
+            border-radius: 12px;
+            font-family: 'Courier New', 'Monaco', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 10px 0;
+            border: 1px solid #e2e8f0;
+        }
+        
+        /* Expander */
+        .streamlit-expanderHeader {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-radius: 12px;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        /* Checkbox */
+        .stCheckbox label {
+            font-weight: 500;
+            color: #334155;
+        }
+        
+        /* Slider */
+        .stSlider {
+            margin: 20px 0;
+        }
+        
+        /* Sidebar Title */
+        .sidebar .sidebar-content h1, .sidebar .sidebar-content h2, .sidebar .sidebar-content h3 {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+
+
+# ========== UI Components ==========
+class UIComponents:
+    """Reusable UI components."""
+    
+    @staticmethod
+    def render_chat_container():
+        """Render the main chat container with sidebar and chat area."""
+        st.markdown(
+            "<div class='chat-container'>"
+            "<div class='chat-area'>"
+            "<div class='messages-container' id='messages-container'>"
+            "</div>"
+            "</div>"
+            "</div>",
+            unsafe_allow_html=True
+        )
+    
+    @staticmethod
+    def render_message(role: str, content: str, key: str = None):
+        """
+        Render a chat message.
+        
+        Args:
+            role: 'user' or 'assistant'
+            content: Message content
+            key: Optional unique key for the message
+        """
+        message_class = f"{role}-message"
+        role_display = "You" if role == "user" else "AI Assistant"
+        
+        st.markdown(
+            f"<div class='message {message_class}'>"
+            f"<div class='message-role'>{role_display}</div>"
+            f"<div class='message-content'>{content}</div>"
+            "</div>",
+            unsafe_allow_html=True
+        )
+        
+        # Auto-scroll to bottom of chat
+        st.markdown(
+            "<script>"
+            "var element = document.getElementById('messages-container');"
+            "element.scrollTop = element.scrollHeight;"
+            "</script>",
+            unsafe_allow_html=True
+        )
+    
+    @staticmethod
+    def render_typing_indicator():
+        """Render a typing indicator animation."""
+        st.markdown(
+            "<div class='typing-indicator'>"
+            "<span>AI is thinking</span>"
+            "<div class='typing-dot'></div>"
+            "<div class='typing-dot'></div>"
+            "<div class='typing-dot'></div>"
+            "</div>",
+            unsafe_allow_html=True
+        )
+    
+    @staticmethod
+    def render_chat_input():
+        """Render the chat input area."""
+        with st.form(key='chat_form'):
+            cols = st.columns([1, 0.1])
+            with cols[0]:
+                user_input = st.text_area(
+                    "Message",
+                    placeholder="Type your message here...",
+                    label_visibility="collapsed",
+                    key="user_input"
+                )
+            with cols[1]:
+                st.write("")
+                st.write("")
+                submit_button = st.form_submit_button("Send", use_container_width=True)
+        
+        return user_input, submit_button
+    
+    @staticmethod
+    def render_header(title: str, subtitle: str = "", icon: str = ""):
+        """
+        Render application header with premium design.
+        
+        Args:
+            title: Main header title
+            subtitle: Subtitle text
+            icon: Emoji icon
+        """
+        st.markdown(f"""
+        <div style="
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 25%, #06b6d4 50%, #10b981 75%, #34d399 100%);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            padding: 48px 40px;
+            border-radius: 24px;
+            margin-bottom: 40px;
+            box-shadow: 0 20px 60px rgba(14, 165, 233, 0.4);
+            position: relative;
+            overflow: hidden;
+        ">
+            <div style="
+                position: absolute;
+                top: -50%;
+                right: -50%;
+                width: 200%;
+                height: 200%;
+                background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+                animation: float 6s ease-in-out infinite;
+            "></div>
+            <h1 style="
+                color: white;
+                font-size: 52px;
+                font-weight: 900;
+                margin: 0;
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                letter-spacing: -0.03em;
+                text-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+                position: relative;
+                z-index: 1;
+                animation: float 3s ease-in-out infinite;
+            ">
+                <span style="font-size: 56px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));">{icon}</span>
+                {title}
+            </h1>
+            {f'<p style="color: rgba(255, 255, 255, 0.95); font-size: 20px; margin: 16px 0 0 0; font-weight: 500; position: relative; z-index: 1; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);">{subtitle}</p>' if subtitle else ''}
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_info_box(title: str, content: str):
+        """Render info box with title."""
+        st.markdown(f"""
+        <div class="info-box">
+            <div style="font-weight: 700; margin-bottom: 8px;">ℹ️ {title}</div>
+            <div>{content}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_success_box(title: str, content: str):
+        """Render success box with title."""
+        st.markdown(f"""
+        <div class="success-box">
+            <div style="font-weight: 700; margin-bottom: 8px;">✓ {title}</div>
+            <div>{content}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_error_box(title: str, content: str):
+        """Render error box with title."""
+        st.markdown(f"""
+        <div class="error-box">
+            <div style="font-weight: 700; margin-bottom: 8px;">✗ {title}</div>
+            <div>{content}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_warning_box(title: str, content: str):
+        """Render warning box with title."""
+        st.markdown(f"""
+        <div class="warning-box">
+            <div style="font-weight: 700; margin-bottom: 8px;">⚠️ {title}</div>
+            <div>{content}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_metrics_row(metrics: Dict[str, str]):
+        """
+        Render metrics in a row.
+        
+        Args:
+            metrics: Dictionary with label: value pairs
+        """
+        cols = st.columns(len(metrics))
+        
+        for col, (label, value) in zip(cols, metrics.items()):
+            with col:
+                st.metric(label, value)
+    
+    @staticmethod
+    def render_stat_card(value: str, label: str, icon: str = ""):
+        """Render a modern stat card with gradient."""
+        st.markdown(f"""
+        <div class="stat-item">
+            <div style="font-size: 36px; margin-bottom: 8px;">{icon}</div>
+            <div class="stat-value">{value}</div>
+            <div class="stat-label">{label}</div>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_badge(text: str, badge_type: str = "primary"):
+        """
+        Render a badge.
+        
+        Args:
+            text: Badge text
+            badge_type: primary, success, warning, error
+        """
+        st.markdown(
+            f'<span class="badge badge-{badge_type}">{text}</span>',
+            unsafe_allow_html=True
+        )
+    
+    @staticmethod
+    def render_divider():
+        """Render a divider line."""
+        st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_text_content(text: str, max_height: Optional[int] = None):
+        """
+        Render formatted text content.
+        
+        Args:
+            text: Content text
+            max_height: Optional max height in pixels
+        """
+        if max_height:
+            st.markdown(f"""
+            <div class="text-content" style="max-height: {max_height}px; overflow-y: auto;">
+                {text}
+            </div>
+            """, unsafe_allow_html=True)
+        else:
+            st.markdown(f'<div class="text-content">{text}</div>', unsafe_allow_html=True)
+    
+    @staticmethod
+    def render_two_column_layout(left_content=None, right_content=None, ratio=None):
+        """
+        Render two column layout.
+        
+        Args:
+            left_content: Function to call for left column
+            right_content: Function to call for right column
+            ratio: Column ratio (default 1:1)
+        """
+        if ratio:
+            cols = st.columns(ratio)
+        else:
+            cols = st.columns(2)
+        
+        with cols[0]:
+            if callable(left_content):
+                left_content()
+        
+        with cols[1]:
+            if callable(right_content):
+                right_content()
+    
+    @staticmethod
+    def render_progress_bar(current: int, total: int, label: str = ""):
+        """
+        Render progress bar.
+        
+        Args:
+            current: Current progress
+            total: Total progress
+            label: Progress label
+        """
+        progress = current / total if total > 0 else 0
+        st.progress(progress, text=f"{label} ({current}/{total})")
+    
+    @staticmethod
+    def render_key_value_pairs(data: Dict[str, Any]):
+        """
+        Render key-value pairs.
+        
+        Args:
+            data: Dictionary of key-value pairs
+        """
+        for key, value in data.items():
+            st.markdown(f"**{key}:** {value}")
+    
+    @staticmethod
+    def create_download_section(title: str, downloads: Dict[str, str]):
+        """
+        Create download section with multiple formats.
+        
+        Args:
+            title: Section title
+            downloads: Dict with format_name: file_content pairs
+        """
+        st.subheader(title)
+        
+        cols = st.columns(len(downloads))
+        
+        for col, (format_name, content) in zip(cols, downloads.items()):
+            with col:
+                st.download_button(
+                    label=f"📥 {format_name.upper()}",
+                    data=content,
+                    file_name=f"document.{format_name}",
+                    mime=f"text/{format_name}" if format_name != "json" else "application/json"
+                )
+
+
+# ========== Display Utilities ==========
+class DisplayUtils:
+    """Utility class for various display-related functions."""
+    
+    @staticmethod
+    def display_pdf(file: Union[str, UploadedFile], width: int = 800, height: int = 1120) -> None:
+        """Display a PDF file in the Streamlit app.
+        
+        Args:
+            file: Path to the PDF file or an UploadedFile object
+            width: Width of the PDF viewer in pixels
+            height: Height of the PDF viewer in pixels
+        """
+        try:
+            if isinstance(file, str):
+                with open(file, "rb") as f:
+                    base64_pdf = base64.b64encode(f.read()).decode('utf-8')
+            else:
+                base64_pdf = base64.b64encode(file.getvalue()).decode('utf-8')
+                
+            pdf_display = f'''
+            <iframe 
+                src="data:application/pdf;base64,{base64_pdf}" 
+                width="{width}" 
+                height="{height}" 
+                type="application/pdf"
+                style="border: 1px solid #e5e5e5; border-radius: 8px;">
+            </iframe>
+            '''
+            st.markdown(pdf_display, unsafe_allow_html=True)
+            
+        except Exception as e:
+            st.error(f"Error displaying PDF: {str(e)}")
+    
+    @staticmethod
+    def display_image(image: Union[str, UploadedFile], caption: str = "", use_column_width: bool = True) -> None:
+        """Display an image with optional caption.
+        
+        Args:
+            image: Path to the image or an UploadedFile object
+            caption: Optional caption for the image
+            use_column_width: Whether to use the full column width
+        """
+        try:
+            st.image(
+                image,
+                caption=caption,
+                use_column_width=use_column_width,
+                output_format='auto'
+            )
+        except Exception as e:
+            st.error(f"Error displaying image: {str(e)}")
+    
+    @staticmethod
+    def display_document_text(text: str, language: str = "", height: int = 300) -> None:
+        """Display document text with syntax highlighting.
+        
+        Args:
+            text: Text content to display
+            language: Language for syntax highlighting (e.g., 'python', 'json')
+            height: Height of the text area in pixels
+        """
+        st.text_area(
+            "Document Content",
+            value=text,
+            height=height,
+            disabled=True,
+            key=f"doc_text_{hash(text)}"
+        )
+    
+    @staticmethod
+    def create_download_button(
+        data: Union[str, bytes],
+        file_name: str,
+        label: str = "Download",
+        mime: str = "text/plain"
+    ) -> None:
+        """Create a download button for files or text.
+        
+        Args:
+            data: Data to download (string or bytes)
+            file_name: Name of the file to download
+            label: Button label
+            mime: MIME type of the file
+        """
+        st.download_button(
+            label=label,
+            data=data,
+            file_name=file_name,
+            mime=mime
+        )
+    
+    @staticmethod
+    def create_expander(title: str, expanded: bool = False):
+        """Create an expandable/collapsible section.
+        
+        Args:
+            title: Title of the expander
+            expanded: Whether the expander should be expanded by default
+            
+        Returns:
+            A Streamlit expander object
+        """
+        return st.expander(title, expanded=expanded)
+    
+    @staticmethod
+    def create_tabs(tab_names: list) -> list:
+        """Create multiple tabs.
+        
+        Args:
+            tab_names: List of tab names
+            
+        Returns:
+            List of tab objects
+        """
+        return st.tabs(tab_names)
+    
+    @staticmethod
+    def show_loading_spinner(text: str = "Processing..."):
+        """Display a loading spinner with custom text.
+        
+        Args:
+            text: Text to display with the spinner
+            
+        Returns:
+            A spinner context manager
+        """
+        return st.spinner(text)
+    
+    @staticmethod
+    def clear_cache():
+        """Clear the Streamlit cache."""
+        st.cache_data.clear()
+        st.cache_resource.clear()
+
+# ========== Status Indicators ==========
+class StatusIndicators:
+    """Status indicators and progress components."""
+    
+    @staticmethod
+    def show_loading(message: str = "Processing..."):
+        """Show a loading spinner with message."""
+        with st.spinner(message):
+            st.session_state.loading = True
+            return st.empty()
+    
+    @staticmethod
+    def show_success(message: str = "Done!"):
+        """Show a success message."""
+        st.success(message)
+        st.session_state.loading = False
+    
+    @staticmethod
+    def show_error(message: str = "An error occurred"):
+        """Show an error message."""
+        st.error(message)
+        st.session_state.loading = False
+    
+    @staticmethod
+    def show_warning(message: str):
+        """Show a warning message."""
+        st.warning(message)
+    
+    @staticmethod
+    def show_info(message: str):
+        """Show an info message."""
+        st.info(message)
+    
+    @staticmethod
+    def progress(progress: float, message: str = "Processing..."):
+        """Show a progress bar.
+        
+        Args:
+            progress: Progress value between 0 and 1
+            message: Optional message to display
+        """
+        return st.progress(progress, text=message)
+
+
+# ========== Sidebar Components ==========
+class SidebarComponents:
+    """Sidebar-specific UI components for the application.
+    
+    This class provides methods to create consistent and reusable sidebar components
+    with proper styling and interactivity.
+    """
+    
+    @staticmethod
+    def render_upload_section() -> Optional[UploadedFile]:
+        """Render a modern file upload section in the sidebar.
+        
+        Returns:
+            Uploaded file object or None if no file was uploaded
+        """
+        with st.sidebar.container():
+            # Upload section with modern styling
+            st.markdown("""
+            <div style='background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); 
+                        padding: 1.5rem; 
+                        border-radius: 12px; 
+                        border: 2px dashed #cbd5e1;
+                        text-align: center;'
+            >
+                <h3 style='color: #0f172a; margin-bottom: 1rem;'> Upload Document</h3>
+                <p style='color: #64748b; margin-bottom: 1.5rem;'>Drag and drop your PDF file here or click to browse</p>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            # File uploader with custom styling
+            uploaded_file = st.file_uploader(
+                "",
+                type=["pdf"],
+                accept_multiple_files=False,
+                key="file_uploader",
+                label_visibility="collapsed"
+            )
+            
+            # Show file info if uploaded
+            if uploaded_file is not None:
+                file_name = uploaded_file.name
+                file_size = f"{len(uploaded_file.getvalue()) / 1024:.1f} KB"
+                
+                st.markdown(f"""
+                <div style='background: #f8fafc; 
+                            padding: 1rem; 
+                            border-radius: 8px; 
+                            margin-top: 1rem;
+                            border-left: 4px solid #10b981;'
+                >
+                    <div style='display: flex; align-items: center; gap: 12px;'>
+                        <div style='background: #e2e8f0; padding: 8px; border-radius: 6px;'>
+                            <svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14 2 14 8 20 8'/><line x1='16' x2='8' y1='13' y2='13'/><line x1='16' x2='8' y1='17' y2='17'/><polyline points='10 9 9 9 8 9'/></svg>
+                        </div>
+                        <div>
+                            <p style='margin: 0; font-weight: 600; color: #0f172a;'>{file_name}</p>
+                            <p style='margin: 4px 0 0; font-size: 0.85rem; color: #64748b;'>{file_size} • PDF Document</p>
+                        </div>
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+                
+                # Add a clear button
+                if st.button("Remove File", type="secondary", use_container_width=True, key="clear_file"):
+                    st.session_state.file_uploader = None
+                    st.rerun()
+                    
+            return uploaded_file
+    
+    @staticmethod
+    def render_model_selection(available_models: List[Dict[str, str]], 
+                             default_model: str = "facebook/bart-large-cnn") -> str:
+        """Render a modern model selection dropdown in the sidebar.
+        
+        Args:
+            available_models: List of model dictionaries with 'id' and 'name' keys
+            default_model: Default model ID to select
+            
+        Returns:
+            Selected model ID
+        """
+        with st.sidebar.container():
+            st.markdown("### Model Settings")
+            
+            # Create two columns for the model selection
+            col1, col2 = st.columns([3, 1])
+            
+            model_names = [model['name'] for model in available_models]
+            model_ids = [model['id'] for model in available_models]
+            
+            with col1:
+                selected_name = st.selectbox(
+                    "Select AI Model",
+                    model_names,
+                    index=model_ids.index(default_model) if default_model in model_ids else 0,
+                    help="Choose the AI model for text processing"
+                )
+            
+            with col2:
+                st.markdown("<div style='height: 57px; display: flex; align-items: center;'>"
+                           "<span style='color: #64748b; font-size: 0.9rem;'>v2.4.1</span>"
+                           "</div>", unsafe_allow_html=True)
+            
+            # Add model info tooltip
+            with st.expander(" Model Information", expanded=False):
+                st.markdown("""
+                - **BART**: Best for general summarization tasks
+                - **T5**: Good for abstractive summarization
+                - **Pegasus**: Optimized for news and formal documents
+                - **LED**: Handles long documents efficiently
+                """)
+            
+            return model_ids[model_names.index(selected_name)]
+    
+    @staticmethod
+    def render_summary_settings() -> Dict[str, Any]:
+        """Render summary generation settings in the sidebar.
+        
+        Returns:
+            Dictionary containing summary settings (length, format, etc.)
+        """
+        st.sidebar.markdown("### Summary Settings")
+        
+        settings = {
+            'length': st.sidebar.select_slider(
+                "Summary Length",
+                options=['short', 'medium', 'long'],
+                value='medium'
+            ),
+            'format': st.sidebar.radio(
+                "Output Format",
+                ['Paragraph', 'Bullet Points', 'Detailed']
+            ),
+            'include_key_points': st.sidebar.checkbox("Include Key Points", value=True),
+            'use_advanced': st.sidebar.toggle("Advanced Options", value=False)
+        }
+        
+        if settings['use_advanced']:
+            settings.update({
+                'temperature': st.sidebar.slider(
+                    "Creativity", 
+                    min_value=0.1, 
+                    max_value=1.0, 
+                    value=0.7, 
+                    step=0.1,
+                    help="Higher values make the output more random"
+                ),
+                'max_length': st.sidebar.number_input(
+                    "Max Tokens", 
+                    min_value=50, 
+                    max_value=2000, 
+                    value=500,
+                    step=50
+                )
+            })
+            
+        return settings
+    
+    @staticmethod
+    def render_action_buttons() -> Dict[str, bool]:
+        """Render action buttons in the sidebar.
+        
+        Returns:
+            Dictionary with action flags (e.g., {'generate': True, 'clear': False})
+        """
+        st.sidebar.markdown("### Actions")
+        
+        col1, col2 = st.sidebar.columns(2)
+        
+        with col1:
+            generate_clicked = st.button("")
+        
+        with col2:
+            clear_clicked = st.button("", type="secondary")
+            
+        return {
+            'generate': generate_clicked,
+            'clear': clear_clicked
+        }
+    
+    @staticmethod
+    def render_about_section() -> None:
+        """Render the about/info section in the sidebar with modern styling."""
+        with st.sidebar.container():
+            st.markdown("---")
+            st.markdown("### Quick Tips")
+            
+            tips = [
+                {"icon": "", "text": "Upload PDFs up to 100MB in size"},
+                {"icon": "", "text": "Use the latest models for best results"},
+                {"icon": "", "text": "View detailed analytics in the Analytics tab"},
+                {"icon": "", "text": "Save your work by exporting results"}
+            ]
+            
+            for tip in tips:
+                st.markdown(f"""
+                <div style='display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px;'>
+                    <div style='background: #e2e8f0; border-radius: 8px; width: 32px; height: 32px; 
+                                display: flex; align-items: center; justify-content: center; flex-shrink: 0;'>
+                        <span style='font-size: 16px;'>{tip['icon']}</span>
+                    </div>
+                    <div style='color: #475569; font-size: 0.9rem;'>{tip['text']}</div>
+                </div>
+                """, unsafe_allow_html=True)
+            
+            st.markdown("---")
+            
+            # Add version and links
+            st.markdown("""
+            <div style='text-align: center; margin-top: 1rem;'>
+                <p style='color: #94a3b8; font-size: 0.85rem; margin-bottom: 0.5rem;'>
+                    PDF Summarizer Pro v2.4.1
+                </p>
+                <div style='display: flex; justify-content: center; gap: 1rem; margin-top: 0.5rem;'>
+                    <a href='#' style='color: #64748b; text-decoration: none; font-size: 0.9rem;'>Help</a>
+                    <a href='#' style='color: #64748b; text-decoration: none; font-size: 0.9rem;'>Docs</a>
+                    <a href='#' style='color: #64748b; text-decoration: none; font-size: 0.9rem;'>Feedback</a>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
